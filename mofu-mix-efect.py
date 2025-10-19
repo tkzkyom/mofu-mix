@@ -174,62 +174,65 @@ if uploaded_files:
             )
 
              # ファイルのバイト列を一度だけ取得
-            file_bytes = file.read()
-            file_hash = hashlib.md5(file_bytes).hexdigest()
-            cache_key = f"audio_{i}_{file.name}_{file_hash}"
+            with st.expander(f"トラック{i+1} パラメータ", expanded=True):
 
-            if cache_key not in st.session_state:
-                try:
-                    y, sr = librosa.load(io.BytesIO(file_bytes), sr=None, mono=True)
-                except Exception as e:
-                    st.error(f"音声ファイルの読み込みに失敗しました: {e}")
-                    continue
+                file_bytes = file.read()
+                file_hash = hashlib.md5(file_bytes).hexdigest()
+                cache_key = f"audio_{i}_{file.name}_{file_hash}"
 
-                st.session_state[cache_key] = (y, sr)
-            else:
-                y, sr = st.session_state[cache_key]
+                if cache_key not in st.session_state:
+                    try:
+                        y, sr = librosa.load(io.BytesIO(file_bytes), sr=None, mono=True)
+                    except Exception as e:
+                        st.error(f"音声ファイルの読み込みに失敗しました: {e}")
+                        continue
 
-            param_list.append({
-                'name': track_name,
-                'file_bytes': file_bytes,
-                'volume': volume,
-                'pan': pan_val,
-                'eq_low': eq_low,
-                'eq_mid': eq_mid,
-                'eq_high': eq_high,
-                'reverb_mix': reverb_mix,
-                'delay_time': delay_time,
-                'delay_feedback': delay_feedback,
-                'use_reverb': use_reverb,
-                'use_delay': use_delay,
-                'mute': mute,
-                'solo': solo,
-                'y': y,
-                'sr': sr
-            })
+                    st.session_state[cache_key] = (y, sr)
+                else:
+                    y, sr = st.session_state[cache_key]
 
-            # 波形・スペクトログラムはボタンで表示
-            if st.button(f"波形・スペクトログラムを表示 [Track {i+1}]", key=f"show_{i}"):
-                st.markdown(f"**トラック{i+1} 波形**")
-                fig, ax = plt.subplots(figsize=(5, 2))
-                librosa.display.waveshow(y, sr=sr, ax=ax)
-                ax.set_xlabel("Time (s)")
-                ax.set_ylabel("Amplitude")
-                st.pyplot(fig)
+                param_list.append({
+                    'name': track_name,
+                    'file_bytes': file_bytes,
+                    'volume': volume,
+                    'pan': pan_val,
+                    'eq_low': eq_low,
+                    'eq_mid': eq_mid,
+                    'eq_high': eq_high,
+                    'reverb_mix': reverb_mix,
+                    'delay_time': delay_time,
+                    'delay_feedback': delay_feedback,
+                    'use_reverb': use_reverb,
+                    'use_delay': use_delay,
+                    'mute': mute,
+                    'solo': solo,
+                    'y': y,
+                    'sr': sr
+                })
 
-                st.markdown(f"**トラック{i+1} スペクトログラム**")
-                D = librosa.amplitude_to_db(np.abs(librosa.stft(y)), ref=np.max)
-                fig2, ax2 = plt.subplots(figsize=(5, 2))
-                img = librosa.display.specshow(D, sr=sr, x_axis='time', y_axis='log', ax=ax2)
-                fig2.colorbar(img, ax=ax2, format="%+2.0f dB")
-                ax2.set_title("Spectrogram (dB)")
-                st.pyplot(fig2)
+                # 波形・スペクトログラムはボタンで表示
+                if st.button(f"波形・スペクトログラムを表示 [Track {i+1}]", key=f"show_{i}"):
+                    st.markdown(f"**トラック{i+1} 波形**")
+                    fig, ax = plt.subplots(figsize=(5, 2))
+                    librosa.display.waveshow(y, sr=sr, ax=ax)
+                    ax.set_xlabel("Time (s)")
+                    ax.set_ylabel("Amplitude")
+                    st.pyplot(fig)
+
+                    st.markdown(f"**トラック{i+1} スペクトログラム**")
+                    D = librosa.amplitude_to_db(np.abs(librosa.stft(y)), ref=np.max)
+                    fig2, ax2 = plt.subplots(figsize=(5, 2))
+                    img = librosa.display.specshow(D, sr=sr, x_axis='time', y_axis='log', ax=ax2)
+                    fig2.colorbar(img, ax=ax2, format="%+2.0f dB")
+                    ax2.set_title("Spectrogram (dB)")
+                    st.pyplot(fig2)
 
 if 'param_list' not in locals() or not param_list:
     st.info("音声ファイルをアップロードしてください（複数可）。")
 else:
     
     st.markdown("---")
+    st.success("音声ファイルの読み込みが完了しました。各トラックのパラメータを設定して『🎧 ミックスを実行する』ボタンを押してください。")
     if st.button("🎧 ミックスを実行する"):
         y_mix = None
         sr_mix = None
